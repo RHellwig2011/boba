@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Computer Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .screen-container {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .screen-container h2 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .screen-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #screen {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .control-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .control-section h3 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .info-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #10b981;
+        }
+
+        .status.disconnected {
+            background: #ef4444;
+        }
+
+        .log {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+
+        .log-entry.error {
+            border-left-color: #ef4444;
+        }
+
+        .log-entry.success {
+            border-left-color: #10b981;
+        }
+
+        .coordinate-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .api-docs {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            margin-top: 20px;
+        }
+
+        .api-docs h2 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .api-docs code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .api-docs pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .refresh-rate {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .refresh-rate input[type="range"] {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Claude Computer Control</h1>
+            <p>AI-Powered Remote Desktop Control System</p>
+        </div>
+
+        <div class="main-content">
+            <div class="screen-container">
+                <h2>Live Screen View</h2>
+                <div class="screen-wrapper">
+                    <img id="screen" src="" alt="Screen will appear here">
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p>Loading screen...</p>
+                    </div>
+                </div>
+                <div class="refresh-rate">
+                    <label>Refresh Rate:</label>
+                    <input type="range" id="refreshRate" min="500" max="5000" value="2000" step="100">
+                    <span id="refreshRateValue">2000ms</span>
+                    <button onclick="toggleAutoRefresh()">Toggle Auto-Refresh</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="info-panel">
+                    <h3>System Status</h3>
+                    <div class="info-item">
+                        <span>Connection:</span>
+                        <span class="status connected" id="status">Connected</span>
+                    </div>
+                    <div class="info-item">
+                        <span>Screen Size:</span>
+                        <span id="screenSize">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <span>Last Action:</span>
+                        <span id="lastAction">None</span>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Mouse Control</h3>
+                    <div class="input-group">
+                        <label>Move Mouse To:</label>
+                        <div class="coordinate-input">
+                            <input type="number" id="mouseX" placeholder="X" value="100">
+                            <input type="number" id="mouseY" placeholder="Y" value="100">
+                        </div>
+                        <button onclick="moveMouse()" style="margin-top: 10px; width: 100%;">Move Mouse</button>
+                    </div>
+                    <div class="button-group">
+                        <button onclick="clickMouse('left')">Left Click</button>
+                        <button onclick="clickMouse('right')">Right Click</button>
+                        <button onclick="doubleClick()">Double Click</button>
+                    </div>
+                    <div class="input-group">
+                        <label>Scroll:</label>
+                        <div class="button-group">
+                            <button onclick="scroll(5)">Scroll Up</button>
+                            <button onclick="scroll(-5)">Scroll Down</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Keyboard Control</h3>
+                    <div class="input-group">
+                        <label>Type Text:</label>
+                        <textarea id="textToType" placeholder="Enter text to type..."></textarea>
+                        <button onclick="typeText()" style="margin-top: 10px; width: 100%;">Type Text</button>
+                    </div>
+                    <div class="button-group">
+                        <button onclick="pressKey('enter')">Enter</button>
+                        <button onclick="pressKey('backspace')">Backspace</button>
+                        <button onclick="pressKey('tab')">Tab</button>
+                        <button onclick="pressKey('esc')">Escape</button>
+                    </div>
+                    <div class="button-group">
+                        <button onclick="hotkey(['ctrl', 'c'])">Ctrl+C</button>
+                        <button onclick="hotkey(['ctrl', 'v'])">Ctrl+V</button>
+                        <button onclick="hotkey(['ctrl', 'a'])">Ctrl+A</button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Action Log</h3>
+                    <div class="log" id="log">
+                        <div class="log-entry">System initialized</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="api-docs">
+            <h2>API Documentation for Claude AI</h2>
+            <p>Claude can use these API endpoints to control the computer:</p>
+
+            <h3>Get Screenshot:</h3>
+            <pre>GET http://localhost:5000/api/screen</pre>
+
+            <h3>Execute Command:</h3>
+            <pre>POST http://localhost:5000/api/execute
+{
+  "command": "mouse_click",
+  "params": {"x": 100, "y": 200, "button": "left"}
+}</pre>
+
+            <h3>Available Commands:</h3>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li><code>mouse_move</code> - params: {x, y}</li>
+                <li><code>mouse_click</code> - params: {x, y, button}</li>
+                <li><code>mouse_double_click</code> - params: {x, y}</li>
+                <li><code>type_text</code> - params: {text}</li>
+                <li><code>press_key</code> - params: {key}</li>
+                <li><code>hotkey</code> - params: {keys: ['ctrl', 'c']}</li>
+                <li><code>scroll</code> - params: {amount}</li>
+            </ul>
+
+            <h3>Example Usage:</h3>
+            <pre>curl -X POST http://localhost:5000/api/execute \
+  -H "Content-Type: application/json" \
+  -d '{"command": "type_text", "params": {"text": "Hello World"}}'</pre>
+        </div>
+    </div>
+
+    <script>
+        let autoRefresh = true;
+        let refreshInterval;
+
+        // Get initial screen info
+        async function getScreenInfo() {
+            try {
+                const response = await fetch('/api/info');
+                const data = await response.json();
+                document.getElementById('screenSize').textContent =
+                    `${data.screen_width}x${data.screen_height}`;
+            } catch (error) {
+                console.error('Error getting screen info:', error);
+            }
+        }
+
+        // Update screen
+        async function updateScreen() {
+            try {
+                const response = await fetch('/api/screen');
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('screen').src = 'data:image/jpeg;base64,' + data.image;
+                    document.getElementById('loading').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error updating screen:', error);
+                logAction('Failed to update screen', 'error');
+            }
+        }
+
+        // API call helper
+        async function executeCommand(command, params) {
+            try {
+                const response = await fetch('/api/execute', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({command, params})
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    logAction(data.message || `Executed: ${command}`, 'success');
+                    document.getElementById('lastAction').textContent = command;
+                    updateScreen(); // Refresh screen after action
+                } else {
+                    logAction(`Error: ${data.error}`, 'error');
+                }
+
+                return data;
+            } catch (error) {
+                logAction(`Network error: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        // Mouse controls
+        function moveMouse() {
+            const x = parseInt(document.getElementById('mouseX').value);
+            const y = parseInt(document.getElementById('mouseY').value);
+            executeCommand('mouse_move', {x, y});
+        }
+
+        function clickMouse(button) {
+            const x = parseInt(document.getElementById('mouseX').value);
+            const y = parseInt(document.getElementById('mouseY').value);
+            executeCommand('mouse_click', {x, y, button});
+        }
+
+        function doubleClick() {
+            const x = parseInt(document.getElementById('mouseX').value);
+            const y = parseInt(document.getElementById('mouseY').value);
+            executeCommand('mouse_double_click', {x, y});
+        }
+
+        function scroll(amount) {
+            executeCommand('scroll', {amount});
+        }
+
+        // Keyboard controls
+        function typeText() {
+            const text = document.getElementById('textToType').value;
+            if (text) {
+                executeCommand('type_text', {text});
+                document.getElementById('textToType').value = '';
+            }
+        }
+
+        function pressKey(key) {
+            executeCommand('press_key', {key});
+        }
+
+        function hotkey(keys) {
+            executeCommand('hotkey', {keys});
+        }
+
+        // Logging
+        function logAction(message, type = 'info') {
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            log.insertBefore(entry, log.firstChild);
+
+            // Keep only last 50 entries
+            while (log.children.length > 50) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        // Auto-refresh
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            if (autoRefresh) {
+                startAutoRefresh();
+                logAction('Auto-refresh enabled', 'success');
+            } else {
+                clearInterval(refreshInterval);
+                logAction('Auto-refresh disabled', 'info');
+            }
+        }
+
+        function startAutoRefresh() {
+            clearInterval(refreshInterval);
+            const rate = parseInt(document.getElementById('refreshRate').value);
+            refreshInterval = setInterval(updateScreen, rate);
+        }
+
+        // Refresh rate slider
+        document.getElementById('refreshRate').addEventListener('input', (e) => {
+            const value = e.target.value;
+            document.getElementById('refreshRateValue').textContent = value + 'ms';
+            if (autoRefresh) {
+                startAutoRefresh();
+            }
+        });
+
+        // Initialize
+        getScreenInfo();
+        updateScreen();
+        startAutoRefresh();
+        logAction('System ready - Claude can now control your computer', 'success');
+    </script>
+</body>
+</html>

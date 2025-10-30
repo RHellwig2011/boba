@@ -1,0 +1,6 @@
+flask==3.0.0
+flask-socketio==5.3.5
+pyautogui==0.9.54
+mss==9.0.1
+pillow==10.1.0
+python-socketio==5.10.0
